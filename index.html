@@ -502,6 +502,39 @@
     ::-webkit-scrollbar-track { background: #14110E; }
     ::-webkit-scrollbar-thumb { background: #3A3028; border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: #E5A93C; }
+
+    /* === Implementações 2026-12-12: barra enxuta, pílulas, drag tab e tema === */
+    .line-row-actions,.tab-block-controls{opacity:.18}
+    .song-line-pair:hover .line-row-actions,.song-line-pair:focus-within .line-row-actions,.song-line-pair.line-active .line-row-actions,
+    .tab-block:hover .tab-block-controls,.tab-block:focus-within .tab-block-controls,.tab-block.line-active .tab-block-controls{opacity:1}
+    .tab-block{border-color:rgba(229,169,60,.16);background:rgba(255,255,255,.015)}
+    .chord-track{border-bottom-color:rgba(229,169,60,.10)}
+    .overflow-menu-wrap{position:relative;margin-left:auto}
+    #btnOverflowMenu{min-width:38px;font-size:18px;line-height:1}
+    #overflowMenu{position:absolute;right:0;top:calc(100% + 8px);width:min(300px,calc(100vw - 24px));max-height:calc(100dvh - 90px);overflow-y:auto;background:#1A1613;border:1px solid rgba(229,169,60,.45);border-radius:14px;padding:8px;box-shadow:0 18px 50px rgba(0,0,0,.65);z-index:60}
+    #overflowMenu.hidden{display:none}
+    #overflowMenu>button,#overflowMenu>label{display:flex;width:100%;align-items:center;gap:6px;justify-content:flex-start;text-align:left;margin:2px 0;padding:9px 10px;border-radius:9px}
+    .overflow-menu-sep{border-top:1px solid #292524;margin:7px 2px}
+    .overflow-menu-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#A8A29E;padding:5px 10px 2px}
+    .overflow-font-row{display:flex;align-items:center;gap:6px;padding:4px 10px}
+    #savedLocalIndicator{font-size:10px;color:#A8A29E;white-space:nowrap}
+    .meta-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+    .meta-pill-wrap{display:inline-flex;align-items:center;gap:5px}
+    .meta-pill{border:1px solid rgba(229,169,60,.32);background:rgba(229,169,60,.08);color:#FDE68A;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700}
+    .meta-pill:hover{background:rgba(229,169,60,.18)}
+    .meta-pill-editor{background:#110F0D;border:1px solid #44403C;color:#F5EFE6;border-radius:999px;padding:4px 8px;font-size:11px;outline:none;max-width:170px}
+    .meta-pill-editor.hidden{display:none}
+    .tab-col-handles-row{display:flex;align-items:center;height:16px}
+    .tab-col-handles-spacer{width:28px;flex-shrink:0}
+    .tab-col-handles{display:flex;flex:1}
+    .tab-col-handle{width:30px;min-width:30px;height:15px;display:inline-flex;align-items:center;justify-content:center;color:rgba(229,169,60,.55);font-size:10px;cursor:grab;touch-action:none;user-select:none;opacity:.35}
+    .tab-block:hover .tab-col-handle,.tab-block.line-active .tab-col-handle{opacity:1}
+    .tab-cell.has-note{touch-action:none;cursor:grab}
+    .tab-cell.tab-cell-drop-target{background:rgba(16,185,129,.38)!important;outline:2px solid #34D399;outline-offset:-2px}
+    .tab-drag-ghost{position:fixed;z-index:9999;pointer-events:none;transform:translate(-50%,-50%) scale(1.15);filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}
+    body.tab-dragging{cursor:grabbing;user-select:none}
+    @media (max-width:720px){#savedLocalIndicator,#lblScrollTopBtn,#lblStageModeBtn,#lblTunerBtn{display:none}}
+    @media print{#overflowMenu,.meta-pills,.tab-col-handles-row{display:none!important}}
   </style>
 </head>
 <body class="select-none">
@@ -575,6 +608,10 @@
       <div class="max-w-md mx-auto bg-[#1A1613] border border-amber-500/30 rounded-2xl p-6 shadow-2xl mb-10">
 
         <div id="loginBox">
+          <button id="btnGuestTestMode" type="button" class="w-full mb-4 bg-amber-500 hover:bg-amber-400 border-2 border-amber-300 text-stone-950 font-extrabold py-3 rounded-xl text-sm transition flex items-center justify-center gap-1.5 shadow-lg">
+            <span>🎸</span>
+            <span id="lblGuestTestBtn">Entrar sem Senha (Modo Teste)</span>
+          </button>
           <h2 id="loginTitle" class="text-lg font-semibold text-amber-300 mb-1">Entrar e Desbloquear Cifras</h2>
           <p id="loginDesc" class="text-xs text-stone-400 mb-4">Informe seu Nome de Usuário, E-mail e Senha Mestra para abrir a página principal (pressione Enter para entrar).</p>
 
@@ -608,11 +645,6 @@
 
           <button id="btnDoLogin" type="button" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold py-2.5 rounded-lg text-sm transition shadow-md">
             🔓 Abrir Página Principal e Desbloquear Cifras
-          </button>
-
-          <button id="btnGuestTestMode" type="button" class="w-full mt-2.5 bg-[#241E1A] hover:bg-stone-800 border border-amber-500/45 text-amber-300 font-semibold py-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5 shadow">
-            <span>🎸</span>
-            <span id="lblGuestTestBtn">Entrar sem Senha (Modo Teste)</span>
           </button>
 
           <p id="loginBiometricHint" class="hidden text-[11px] text-amber-300/80 text-center mt-2"></p>
@@ -869,72 +901,48 @@
     <!-- ÁREA PRINCIPAL DO EDITOR -->
     <main class="flex-1 flex flex-col h-[100dvh] overflow-hidden bg-[#110F0D]">
 
-      <!-- BARRA SUPERIOR COM MODO PALCO, FONTE A-/A+ E BACKUP/RESTAURAR (PRO) -->
-      <header class="bg-[#1A1613] border-b border-stone-800 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button id="btnOpenSidebar" class="lg:hidden bg-[#241E1A] border border-stone-700 text-amber-400 px-2.5 py-1.5 rounded-lg text-xs font-bold">
-            ☰ <span id="lblMobileMenuBtn">Pastas</span>
-          </button>
-          <button id="btnOpenPasteModal" class="bg-[#241E1A] hover:bg-stone-800 border border-stone-700 text-stone-200 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
-            📋 <span id="lblPasteBtn">Colar Letra</span>
-          </button>
-          <button id="btnOpenSmartPasteModal" class="bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
-            ✨ <span id="lblSmartPasteBtn">Colar Letra Cifrada</span> <span class="pro-pill text-[9px] bg-amber-500 text-stone-950 font-extrabold px-1 rounded">PRO</span>
-          </button>
-          <button id="btnPrintChordSheet" class="bg-[#241E1A] hover:bg-stone-800 border border-amber-500/40 text-amber-300 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
-            🖨️ <span id="lblPrintBtn">Imprimir</span> <span class="pro-pill text-[9px] bg-amber-500 text-stone-950 font-extrabold px-1 rounded">PRO</span>
-          </button>
-          <button id="btnToggleStageMode" type="button" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-emerald-300 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
-            🎤 <span id="lblStageModeBtn">Palco</span>
-          </button>
-          <button id="btnToggleTuner" type="button" class="bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
-            🎚️ <span id="lblTunerBtn">Afinador</span>
-          </button>
+      <!-- BARRA SUPERIOR ENXUTA + MENU AGRUPADO -->
+      <header class="bg-[#1A1613] border-b border-stone-800 px-3 py-2.5 flex items-center gap-1.5 z-20">
+        <button id="btnOpenSidebar" class="lg:hidden bg-[#241E1A] border border-stone-700 text-amber-400 px-2.5 py-1.5 rounded-lg text-xs font-bold">
+          ☰ <span id="lblMobileMenuBtn">Pastas</span>
+        </button>
+        <div class="flex items-center bg-[#110F0D] border border-stone-800 rounded-lg overflow-hidden">
+          <button id="btnTransposeDown" class="px-2 py-1.5 hover:bg-stone-800 text-amber-300 font-bold">-1</button>
+          <span id="lblKeyUnit" class="px-1.5 text-[11px] text-stone-400">Tom</span>
+          <button id="btnTransposeUp" class="px-2 py-1.5 hover:bg-stone-800 text-amber-300 font-bold">+1</button>
         </div>
-
-        <!-- CANTO SUPERIOR DIREITO: FONTE A-/A+, TOM, CAPO, .CIFRA, ABRIR, BACKUP TUDO (PRO) E RESTAURAR (PRO) -->
-        <div class="flex flex-wrap items-center gap-1.5 text-xs">
-          <!-- CONTROLE DE TAMANHO DA FONTE -->
-          <div class="flex items-center bg-[#110F0D] border border-stone-800 rounded-lg overflow-hidden">
-            <button id="btnFontDown" type="button" class="px-2 py-1.5 hover:bg-stone-800 text-amber-300 font-bold" title="Diminuir fonte">A-</button>
-            <span id="lblFontSizeVal" class="px-1 text-[10px] mono text-stone-400">15</span>
-            <button id="btnFontUp" type="button" class="px-2 py-1.5 hover:bg-stone-800 text-amber-300 font-bold" title="Aumentar fonte">A+</button>
+        <button id="btnToggleScrollTop" type="button" class="bg-[#241E1A] hover:bg-stone-800 border border-stone-700 text-stone-200 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+          <span id="scrollTopIcon">▶</span> <span id="lblScrollTopBtn">Rolagem</span>
+        </button>
+        <button id="btnToggleStageMode" type="button" class="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-emerald-300 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+          🎤 <span id="lblStageModeBtn">Palco</span>
+        </button>
+        <button id="btnToggleTuner" type="button" class="bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+          🎚️ <span id="lblTunerBtn">Afinador</span>
+        </button>
+        <span id="savedLocalIndicator">✓ <span id="lblSavedLocal">Salvo localmente</span></span>
+        <div class="overflow-menu-wrap">
+          <button id="btnOverflowMenu" type="button" aria-haspopup="menu" aria-expanded="false" title="Menu" class="bg-[#241E1A] hover:bg-stone-800 border border-stone-700 text-amber-300 px-2.5 py-1.5 rounded-lg text-xs font-bold">⋮</button>
+          <div id="overflowMenu" class="hidden" role="menu">
+            <button id="btnOpenPasteModal" class="bg-[#241E1A] hover:bg-stone-800 border border-stone-700 text-stone-200 text-xs font-semibold">📋 <span id="lblPasteBtn">Colar Letra</span></button>
+            <button id="btnOpenSmartPasteModal" class="bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 text-xs font-semibold">✨ <span id="lblSmartPasteBtn">Colar Letra Cifrada</span> <span class="pro-pill text-[9px] bg-amber-500 text-stone-950 font-extrabold px-1 rounded">PRO</span></button>
+            <button id="btnPrintChordSheet" class="bg-[#241E1A] hover:bg-stone-800 border border-amber-500/40 text-amber-300 text-xs font-semibold">🖨️ <span id="lblPrintBtn">Imprimir / PDF</span> <span class="pro-pill text-[9px] bg-amber-500 text-stone-950 font-extrabold px-1 rounded">PRO</span></button>
+            <div class="overflow-menu-sep"></div>
+            <button id="btnExportEncrypted" class="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 font-semibold text-xs">🔒 <span id="lblSaveSingleBtn">Salvar .cifra</span></button>
+            <label class="bg-[#241E1A] hover:bg-stone-800 border border-stone-700 text-stone-300 text-xs cursor-pointer">📂 <span id="lblOpenSingleBtn">Abrir Arquivo</span><input id="inputImportEncrypted" type="file" accept=".cifra,.cvpasta,.json" class="hidden" /></label>
+            <button id="btnExportFullBackup" class="bg-[#110F0D] hover:bg-stone-800 border border-amber-500/45 text-amber-300 font-semibold text-xs">💾 <span id="lblBackupBtn">Backup Completo .vault</span> <span class="pro-pill text-[9px] bg-amber-500 text-stone-950 font-extrabold px-1 rounded">PRO</span></button>
+            <button id="btnOpenRestoreBackup" class="bg-[#110F0D] hover:bg-stone-800 border border-stone-700 text-stone-200 font-semibold text-xs">📥 <span id="lblRestoreBtn">Restaurar Backup</span> <span class="pro-pill text-[9px] bg-amber-500 text-stone-950 font-extrabold px-1 rounded">PRO</span></button>
+            <div class="overflow-menu-sep"></div>
+            <div class="overflow-menu-label" id="lblVisualPrefs">Preferências Visuais</div>
+            <div class="overflow-font-row">
+              <span id="lblFontPref" class="text-xs text-stone-300">Fonte</span>
+              <button id="btnFontDown" type="button" class="px-2 py-1.5 hover:bg-stone-800 text-amber-300 font-bold" title="Diminuir fonte">A-</button>
+              <span id="lblFontSizeVal" class="px-1 text-[10px] mono text-stone-400">15</span>
+              <button id="btnFontUp" type="button" class="px-2 py-1.5 hover:bg-stone-800 text-amber-300 font-bold" title="Aumentar fonte">A+</button>
+            </div>
+            <div class="overflow-menu-sep"></div>
+            <button id="btnClearSong" type="button" class="bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-semibold">🧹 <span id="lblClearSongBtn">Limpar Cifra</span></button>
           </div>
-
-          <div class="flex items-center bg-[#110F0D] border border-stone-800 rounded-lg overflow-hidden">
-            <button id="btnTransposeDown" class="px-2 py-1.5 hover:bg-stone-800 text-amber-300 font-bold">-1</button>
-            <span id="lblKeyUnit" class="px-1.5 text-[11px] text-stone-400">Tom</span>
-            <button id="btnTransposeUp" class="px-2 py-1.5 hover:bg-stone-800 text-amber-300 font-bold">+1</button>
-          </div>
-
-          <select id="capoSelect" class="bg-[#110F0D] border border-stone-800 text-stone-200 rounded-lg px-2 py-1.5 text-xs outline-none">
-            <option value="0">Sem Capo</option>
-            <option value="1">Capo 1ª</option>
-            <option value="2">Capo 2ª</option>
-            <option value="3">Capo 3ª</option>
-            <option value="4">Capo 4ª</option>
-            <option value="5">Capo 5ª</option>
-          </select>
-
-          <select id="songFolderSelect" class="bg-[#110F0D] border border-stone-800 text-amber-300 rounded-lg px-2 py-1.5 text-xs outline-none max-w-[140px]" title="Mover música para pasta">
-            <option value="">📂 Sem Pasta</option>
-          </select>
-
-          <button id="btnExportEncrypted" class="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 font-semibold px-2.5 py-1.5 rounded-lg">
-            🔒 <span id="lblSaveSingleBtn">.cifra</span>
-          </button>
-          <label class="bg-[#241E1A] hover:bg-stone-800 border border-stone-700 text-stone-300 px-2.5 py-1.5 rounded-lg cursor-pointer">
-            📂 <span id="lblOpenSingleBtn">Abrir</span>
-            <input id="inputImportEncrypted" type="file" accept=".cifra,.cvpasta,.json" class="hidden" />
-          </label>
-
-          <!-- BACKUP COMPLETO E RESTAURAR (EXCLUSIVOS PRO) -->
-          <button id="btnExportFullBackup" class="bg-[#110F0D] hover:bg-stone-800 border border-amber-500/45 text-amber-300 font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1">
-            💾 <span id="lblBackupBtn">Backup Tudo</span> <span class="pro-pill text-[9px] bg-amber-500 text-stone-950 font-extrabold px-1 rounded">PRO</span>
-          </button>
-          <button id="btnOpenRestoreBackup" class="bg-[#110F0D] hover:bg-stone-800 border border-stone-700 text-stone-200 font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1">
-            📥 <span id="lblRestoreBtn">Restaurar</span> <span class="pro-pill text-[9px] bg-amber-500 text-stone-950 font-extrabold px-1 rounded">PRO</span>
-          </button>
         </div>
       </header>
 
@@ -964,16 +972,14 @@
               </div>
             </div>
           </div>
+            <div class="meta-pills no-print stage-hide" aria-label="Metadados da música">
+              <span class="meta-pill-wrap"><button id="pillCapo" type="button" class="meta-pill">Capo: Sem Capo</button><select id="capoSelect" class="meta-pill-editor hidden"><option value="0">Sem Capo</option><option value="1">Capo 1ª</option><option value="2">Capo 2ª</option><option value="3">Capo 3ª</option><option value="4">Capo 4ª</option><option value="5">Capo 5ª</option></select></span>
+              <span class="meta-pill-wrap"><button id="pillTuning" type="button" class="meta-pill">Afinação: E A D G B e</button><input id="songTuningInput" class="meta-pill-editor hidden" type="text" maxlength="40" /></span>
+              <span class="meta-pill-wrap"><button id="pillBpm" type="button" class="meta-pill">BPM: 90</button><input id="songBpmInput" class="meta-pill-editor hidden" type="number" min="40" max="220" step="1" /></span>
+              <span class="meta-pill-wrap"><button id="pillFolder" type="button" class="meta-pill">📂 Sem Pasta</button><select id="songFolderSelect" class="meta-pill-editor hidden" title="Mover música para pasta"><option value="">📂 Sem Pasta</option></select></span>
+            </div>
 
           <div class="guitar-strings-divider mb-4 no-print stage-hide"></div>
-
-          <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-400 bg-[#1A1613]/70 border border-stone-800/80 rounded-lg px-3 py-2 no-print stage-hide">
-            <span id="lblEditorTip">💡 <strong>Clique na linha tracejada</strong> para acorde | <strong>+ / −</strong> à direita para inserir/apagar linha | <strong>🎸 Tab</strong> para tablatura clicável.</span>
-            <div class="flex items-center gap-2.5 shrink-0">
-              <button id="btnAddBlankLine" type="button" class="text-amber-400 hover:underline font-semibold whitespace-nowrap">+ Linha</button>
-              <button id="btnAddTabTop" type="button" class="text-emerald-300 hover:underline font-semibold whitespace-nowrap">+ Tablatura</button>
-            </div>
-          </div>
 
           <div id="linesContainer" class="space-y-1"></div>
 
@@ -1789,8 +1795,21 @@
         exitStageBtn: '✕ Sair do Palco',
         keyUnit: 'Tom',
         capoOptions: ['Sem Capo', 'Capo 1ª', 'Capo 2ª', 'Capo 3ª', 'Capo 4ª', 'Capo 5ª'],
-        saveSingleBtn: '.cifra',
-        openSingleBtn: 'Abrir',
+        saveSingleBtn: 'Salvar .cifra',
+        openSingleBtn: 'Abrir Arquivo',
+        printPdfBtn: 'Imprimir / PDF',
+        backupFullBtn: 'Backup Completo .vault',
+        restoreBackupBtn: 'Restaurar Backup',
+        visualPrefs: 'Preferências Visuais',
+        fontPref: 'Fonte',        clearSongBtn: 'Limpar Cifra',
+        clearSongConfirm: 'Limpar todas as linhas, acordes e tablaturas desta música? O título e o artista serão mantidos.',
+        savedLocal: 'Salvo localmente',
+        scrollTopBtn: 'Rolagem',
+        capoPill: 'Capo',
+        tuningPill: 'Afinação',
+        folderPill: 'Pasta',
+        tabDragTitle: 'Arraste para mover; solte sobre outra casa para trocar',
+        tabColDragTitle: 'Arraste para mover esta coluna inteira',
         songTitlePh: 'Tema da Música',
         songArtistPh: 'Artista, Ritmo ou Afinação...',
         sectionTag: 'Seção:',
@@ -1992,8 +2011,21 @@
         exitStageBtn: '✕ Exit Stage',
         keyUnit: 'Key',
         capoOptions: ['No Capo', 'Capo 1st', 'Capo 2nd', 'Capo 3rd', 'Capo 4th', 'Capo 5th'],
-        saveSingleBtn: '.cifra',
-        openSingleBtn: 'Open',
+        saveSingleBtn: 'Save .cifra',
+        openSingleBtn: 'Open File',
+        printPdfBtn: 'Print / PDF',
+        backupFullBtn: 'Full Backup .vault',
+        restoreBackupBtn: 'Restore Backup',
+        visualPrefs: 'Visual Preferences',
+        fontPref: 'Font',        clearSongBtn: 'Clear Chord Sheet',
+        clearSongConfirm: 'Clear all lines, chords and tabs in this song? Title and artist will be kept.',
+        savedLocal: 'Saved locally',
+        scrollTopBtn: 'Scroll',
+        capoPill: 'Capo',
+        tuningPill: 'Tuning',
+        folderPill: 'Folder',
+        tabDragTitle: 'Drag to move; drop on another cell to swap',
+        tabColDragTitle: 'Drag to move this whole column',
         songTitlePh: 'Song Title',
         songArtistPh: 'Artist, Rhythm or Tuning...',
         sectionTag: 'Section:',
@@ -2088,6 +2120,31 @@
 
     function t(key) {
       return (I18N[currentLang] && I18N[currentLang][key]) || I18N.pt[key] || key;
+    }
+    function closeOverflowMenu() {
+      const menu = document.getElementById('overflowMenu');
+      const btn = document.getElementById('btnOverflowMenu');
+      if (menu) menu.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+    function updateMetaPills() {
+      const song = typeof getCurrentSong === 'function' ? getCurrentSong() : null;
+      if (!song) return;
+      if (!song.tuning) song.tuning = 'E A D G B e';
+      if (!song.bpm) song.bpm = 90;
+      const capoSel = document.getElementById('capoSelect');
+      const capoText = capoSel && capoSel.options[capoSel.selectedIndex] ? capoSel.options[capoSel.selectedIndex].textContent : '';
+      const setText = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+      setText('pillCapo', `${t('capoPill')}: ${capoText}`);
+      setText('pillTuning', `${t('tuningPill')}: ${song.tuning}`);
+      setText('pillBpm', `BPM: ${song.bpm}`);
+      const folderSel = document.getElementById('songFolderSelect');
+      const folderText = folderSel && folderSel.options[folderSel.selectedIndex] ? folderSel.options[folderSel.selectedIndex].textContent : t('noFolderOption');
+      setText('pillFolder', folderText);
+      const tuningInput = document.getElementById('songTuningInput');
+      if (tuningInput && document.activeElement !== tuningInput) tuningInput.value = song.tuning;
+      const bpmInput = document.getElementById('songBpmInput');
+      if (bpmInput && document.activeElement !== bpmInput) bpmInput.value = song.bpm;
     }
 
     function updateSupportEmailLink() {
@@ -2203,7 +2260,7 @@
       document.getElementById('lblMobileMenuBtn').textContent = t('mobileMenuBtn');
       document.getElementById('lblPasteBtn').textContent = t('pasteBtn');
       document.getElementById('lblSmartPasteBtn').textContent = t('smartPasteBtn');
-      document.getElementById('lblPrintBtn').textContent = t('printBtn');
+      document.getElementById('lblPrintBtn').textContent = t('printPdfBtn');
       document.getElementById('lblStageModeBtn').textContent = t('stageModeBtn');
       document.getElementById('lblTunerBtn').textContent = t('tunerBtn');
       document.getElementById('lblShareFolderBtn').textContent = t('shareFolderBtn');
@@ -2257,6 +2314,12 @@
       document.getElementById('lblKeyUnit').textContent = t('keyUnit');
       document.getElementById('lblSaveSingleBtn').textContent = t('saveSingleBtn');
       document.getElementById('lblOpenSingleBtn').textContent = t('openSingleBtn');
+      document.getElementById('lblBackupBtn').textContent = t('backupFullBtn');
+      document.getElementById('lblRestoreBtn').textContent = t('restoreBackupBtn');
+      document.getElementById('lblVisualPrefs').textContent = t('visualPrefs');
+      document.getElementById('lblFontPref').textContent = t('fontPref');      document.getElementById('lblClearSongBtn').textContent = t('clearSongBtn');
+      document.getElementById('lblSavedLocal').textContent = t('savedLocal');
+      document.getElementById('lblScrollTopBtn').textContent = t('scrollTopBtn');      updateMetaPills();
 
       const capoOpts = t('capoOptions');
       const capoSel = document.getElementById('capoSelect');
@@ -2271,10 +2334,7 @@
       document.getElementById('btnSecVerse').dataset.section = t('secVerse');
       document.getElementById('btnSecChorus').textContent = t('secChorus');
       document.getElementById('btnSecChorus').dataset.section = t('secChorus');
-      document.getElementById('lblEditorTip').innerHTML = t('editorTip');
-      document.getElementById('btnAddBlankLine').textContent = t('addBlankLine');
       document.getElementById('btnAddLineBottom').textContent = t('addLineBottom');
-      document.getElementById('btnAddTabTop').textContent = t('addTabTopBtn');
       document.getElementById('btnAddTabBottom').textContent = t('addTabBottomBtn');
       document.getElementById('btnAddTabSection').textContent = t('addTabSecBtn');
       document.getElementById('tabPickerHeaderTitle').textContent = t('tabPickerTitle');
@@ -2853,6 +2913,7 @@
       });
       const validFolder = (appData.folders || []).some(f => f.id === song.folderId);
       sel.value = validFolder ? song.folderId : '';
+      updateMetaPills();
     }
 
     function setStageMode(enable) {
@@ -2885,6 +2946,8 @@
         artist: 'Traditional • 6/8 Arpeggio (Demo)',
         key: 'Am',
         capo: 0,
+        tuning: 'E A D G B e',
+        bpm: 90,
         lines: [
           {
             type: 'tab',
@@ -3102,6 +3165,8 @@
         artist: '',
         key: '',
         capo: 0,
+        tuning: 'E A D G B e',
+        bpm: 90,
         lines: [
           { chords: [], lyrics: '' },
           { chords: [], lyrics: '' },
@@ -3168,6 +3233,8 @@
     }
 
     function saveStateToDevice() {
+      const savedEl = document.getElementById('savedLocalIndicator');
+      if (savedEl) savedEl.title = new Date().toLocaleTimeString();
       if (isGuestMode) return;
       // 1. Persiste no IndexedDB (sem o limite de 5MB do localStorage)
       idbSetValue(STORAGE_KEY_DATA, appData);
@@ -4462,12 +4529,126 @@
       renderCurrentSong();
     }
 
+
+    let lastTabDragEndedAt = 0;
+    function markLineActive(el) {
+      document.querySelectorAll('.song-line-pair.line-active,.tab-block.line-active').forEach(x => { if (x !== el) x.classList.remove('line-active'); });
+      el.classList.add('line-active');
+    }
+    function clearTabDropTargets(block) {
+      block.querySelectorAll('.tab-cell-drop-target').forEach(x => x.classList.remove('tab-cell-drop-target'));
+    }
+    function setupTabNoteDrag(cell, block, lineIndex, stringIdx, colIdx) {
+      cell.addEventListener('pointerdown', (e) => {
+        if (isStageMode || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        const startX = e.clientX, startY = e.clientY;
+        let dragging = false, target = null, ghost = null;
+        try { cell.setPointerCapture(e.pointerId); } catch (err) {}
+        const move = (ev) => {
+          if (!dragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 7) return;
+          if (!dragging) {
+            dragging = true;
+            document.body.classList.add('tab-dragging');
+            closeAllPopovers();
+            ghost = cell.querySelector('.tab-note-pill')?.cloneNode(true);
+            if (ghost) { ghost.classList.add('tab-drag-ghost'); document.body.appendChild(ghost); }
+          }
+          ev.preventDefault();
+          if (ghost) { ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; }
+          const under = document.elementFromPoint(ev.clientX, ev.clientY);
+          const found = under && under.closest ? under.closest('.tab-cell') : null;
+          target = (found && block.contains(found)) ? found : null;
+          clearTabDropTargets(block);
+          if (target) target.classList.add('tab-cell-drop-target');
+        };
+        const finish = (ev, cancelled) => {
+          cell.removeEventListener('pointermove', move);
+          cell.removeEventListener('pointerup', up);
+          cell.removeEventListener('pointercancel', cancel);
+          document.body.classList.remove('tab-dragging');
+          clearTabDropTargets(block);
+          if (ghost) ghost.remove();
+          if (!dragging) return;
+          lastTabDragEndedAt = Date.now();
+          if (cancelled || !target) return;
+          const song = getCurrentSong();
+          const tabObj = song && song.lines[lineIndex];
+          if (!tabObj || tabObj.type !== 'tab') return;
+          const toString = Number(target.dataset.string), toCol = Number(target.dataset.col);
+          if (toString === stringIdx && toCol === colIdx) return;
+          tabObj.notes = tabObj.notes || {};
+          const fromKey = `${stringIdx}:${colIdx}`, toKey = `${toString}:${toCol}`;
+          const fromVal = tabObj.notes[fromKey] || '', toVal = tabObj.notes[toKey] || '';
+          if (toVal) tabObj.notes[fromKey] = toVal; else delete tabObj.notes[fromKey];
+          if (fromVal) tabObj.notes[toKey] = fromVal; else delete tabObj.notes[toKey];
+          saveStateToDevice();
+          renderCurrentSong();
+        };
+        const up = (ev) => finish(ev, false);
+        const cancel = (ev) => finish(ev, true);
+        cell.addEventListener('pointermove', move);
+        cell.addEventListener('pointerup', up);
+        cell.addEventListener('pointercancel', cancel);
+      });
+    }
+    function setupTabColumnDrag(handle, block, lineIndex, colIdx) {
+      handle.addEventListener('pointerdown', (e) => {
+        if (isStageMode || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        e.preventDefault(); e.stopPropagation();
+        const startX = e.clientX;
+        let dragging = false, targetCol = colIdx;
+        try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+        const paint = () => {
+          clearTabDropTargets(block);
+          block.querySelectorAll(`.tab-cell[data-col="${targetCol}"]`).forEach(x => x.classList.add('tab-cell-drop-target'));
+        };
+        const move = (ev) => {
+          if (!dragging && Math.abs(ev.clientX - startX) < 7) return;
+          dragging = true;
+          document.body.classList.add('tab-dragging');
+          ev.preventDefault();
+          const under = document.elementFromPoint(ev.clientX, ev.clientY);
+          const found = under && under.closest ? under.closest('.tab-cell,.tab-col-handle') : null;
+          if (found && block.contains(found)) targetCol = Number(found.dataset.col);
+          paint();
+        };
+        const finish = (cancelled) => {
+          handle.removeEventListener('pointermove', move);
+          handle.removeEventListener('pointerup', up);
+          handle.removeEventListener('pointercancel', cancel);
+          document.body.classList.remove('tab-dragging');
+          clearTabDropTargets(block);
+          if (!dragging || cancelled || targetCol === colIdx) return;
+          lastTabDragEndedAt = Date.now();
+          const song = getCurrentSong();
+          const tabObj = song && song.lines[lineIndex];
+          if (!tabObj || tabObj.type !== 'tab') return;
+          tabObj.notes = tabObj.notes || {};
+          for (let sIdx = 0; sIdx < 6; sIdx++) {
+            const fromKey = `${sIdx}:${colIdx}`, toKey = `${sIdx}:${targetCol}`;
+            const fromVal = tabObj.notes[fromKey] || '', toVal = tabObj.notes[toKey] || '';
+            if (toVal) tabObj.notes[fromKey] = toVal; else delete tabObj.notes[fromKey];
+            if (fromVal) tabObj.notes[toKey] = fromVal; else delete tabObj.notes[toKey];
+          }
+          saveStateToDevice();
+          renderCurrentSong();
+        };
+        const up = () => finish(false);
+        const cancel = () => finish(true);
+        handle.addEventListener('pointermove', move);
+        handle.addEventListener('pointerup', up);
+        handle.addEventListener('pointercancel', cancel);
+      });
+    }
+
     function renderTabBlockElement(song, lineObj, lineIndex) {
       lineObj.cols = Math.max(8, Math.min(32, Number(lineObj.cols) || 16));
       lineObj.notes = lineObj.notes || {};
 
       const block = document.createElement('div');
       block.className = 'tab-block';
+      block.addEventListener('pointerdown', () => markLineActive(block));
+      block.addEventListener('focusin', () => markLineActive(block));
       block.dataset.tabLine = String(lineIndex);
 
       // Cabeçalho da Tablatura
@@ -4491,7 +4672,7 @@
       topBar.appendChild(labelWrap);
 
       const controls = document.createElement('div');
-      controls.className = 'flex items-center gap-1 shrink-0 no-print stage-hide';
+      controls.className = 'tab-block-controls flex items-center gap-1 shrink-0 no-print stage-hide';
 
       const btnPlay = document.createElement('button');
       btnPlay.type = 'button';
@@ -4566,6 +4747,25 @@
       const gridInner = document.createElement('div');
       gridInner.className = 'tab-grid-inner';
 
+      const handlesRow = document.createElement('div');
+      handlesRow.className = 'tab-col-handles-row no-print stage-hide';
+      const handlesSpacer = document.createElement('div');
+      handlesSpacer.className = 'tab-col-handles-spacer';
+      handlesRow.appendChild(handlesSpacer);
+      const handlesWrap = document.createElement('div');
+      handlesWrap.className = 'tab-col-handles';
+      for (let cIdx = 0; cIdx < lineObj.cols; cIdx++) {
+        const handle = document.createElement('div');
+        handle.className = 'tab-col-handle';
+        handle.textContent = '⠿';
+        handle.title = t('tabColDragTitle');
+        handle.dataset.col = String(cIdx);
+        setupTabColumnDrag(handle, block, lineIndex, cIdx);
+        handlesWrap.appendChild(handle);
+      }
+      handlesRow.appendChild(handlesWrap);
+      gridInner.appendChild(handlesRow);
+
       TAB_STRINGS_META.forEach((strMeta, sIdx) => {
         const strRow = document.createElement('div');
         strRow.className = 'tab-string-row';
@@ -4590,6 +4790,8 @@
           const cell = document.createElement('div');
           cell.className = 'tab-cell' + (val ? ' has-note' : '') + (((cIdx + 1) % 4 === 0 && cIdx < lineObj.cols - 1) ? ' bar-end' : '');
           cell.dataset.col = String(cIdx);
+          cell.dataset.string = String(sIdx);
+          if (val) { cell.title = t('tabDragTitle'); setupTabNoteDrag(cell, block, lineIndex, sIdx, cIdx); }
           if (val) {
             const pill = document.createElement('span');
             pill.className = 'tab-note-pill';
@@ -4598,6 +4800,7 @@
           }
           cell.onclick = (e) => {
             e.stopPropagation();
+            if (Date.now() - lastTabDragEndedAt < 250) return;
             openTabFretPicker(lineIndex, sIdx, cIdx, cell);
           };
           cellsRow.appendChild(cell);
@@ -4620,7 +4823,13 @@
       document.getElementById('songTitleInput').value = song.title || '';
       document.getElementById('songArtistInput').value = song.artist || '';
       document.getElementById('capoSelect').value = String(song.capo || 0);
+      if (!song.tuning) song.tuning = 'E A D G B e';
+      if (!song.bpm) song.bpm = 90;
+      metronomeBpm = Math.max(40, Math.min(220, Number(song.bpm) || 90));
+      const bpmLbl = document.getElementById('bpmLabel');
+      if (bpmLbl) bpmLbl.textContent = `${metronomeBpm} BPM`;
       syncSongFolderSelect();
+      updateMetaPills();
       updateStageSongBadge();
 
       normalizeSongLines(song);
@@ -4637,6 +4846,8 @@
 
         const pair = document.createElement('div');
         pair.className = 'song-line-pair';
+        pair.addEventListener('pointerdown', () => markLineActive(pair));
+        pair.addEventListener('focusin', () => markLineActive(pair));
 
         const rowWrap = document.createElement('div');
         rowWrap.className = 'song-line-row';
@@ -5195,16 +5406,17 @@
       const btn = document.getElementById('btnToggleScroll');
       const icon = document.getElementById('scrollIcon');
       const label = document.getElementById('scrollLabel');
+      const topIcon = document.getElementById('scrollTopIcon');
 
       if (isAutoScrolling) {
-        icon.textContent = '⏸';
+        icon.textContent = '⏸'; if (topIcon) topIcon.textContent = '⏸';
         label.textContent = t('scrollPause');
         btn.classList.add('ring-2', 'ring-amber-300');
         fractionalScroll = 0;
         lastScrollTime = performance.now();
         scrollRafId = requestAnimationFrame(runAutoScrollLoop);
       } else {
-        icon.textContent = '▶';
+        icon.textContent = '▶'; if (topIcon) topIcon.textContent = '▶';
         label.textContent = t('scrollStart');
         btn.classList.remove('ring-2', 'ring-amber-300');
         if (scrollRafId) cancelAnimationFrame(scrollRafId);
@@ -6459,6 +6671,8 @@
         saveStateToDevice();
         renderSidebar();
         updateStageSongBadge();
+        updateMetaPills();
+        e.target.classList.add('hidden');
       };
 
       // Biometria (Digital) apenas na tela de login
@@ -6852,6 +7066,51 @@
         const song = getCurrentSong();
         song.capo = Number(e.target.value);
         saveStateToDevice();
+        updateMetaPills();
+        e.target.classList.add('hidden');
+      };
+      const toggleMetaEditor = (editorId) => {
+        document.querySelectorAll('.meta-pill-editor').forEach(el => { if (el.id !== editorId) el.classList.add('hidden'); });
+        const editor = document.getElementById(editorId);
+        editor.classList.toggle('hidden');
+        if (!editor.classList.contains('hidden')) editor.focus();
+      };
+      document.getElementById('pillCapo').onclick = () => toggleMetaEditor('capoSelect');
+      document.getElementById('pillTuning').onclick = () => toggleMetaEditor('songTuningInput');
+      document.getElementById('pillBpm').onclick = () => toggleMetaEditor('songBpmInput');
+      document.getElementById('pillFolder').onclick = () => toggleMetaEditor('songFolderSelect');
+      document.getElementById('songTuningInput').onchange = (e) => {
+        const song = getCurrentSong();
+        song.tuning = e.target.value.trim() || 'E A D G B e';
+        saveStateToDevice(); updateMetaPills(); e.target.classList.add('hidden');
+      };
+      document.getElementById('songBpmInput').onchange = (e) => {
+        const song = getCurrentSong();
+        song.bpm = Math.max(40, Math.min(220, Number(e.target.value) || 90));
+        metronomeBpm = song.bpm;
+        document.getElementById('bpmLabel').textContent = `${song.bpm} BPM`;
+        if (isMetronomeOn) startMetronomeInterval();
+        saveStateToDevice(); updateMetaPills(); e.target.classList.add('hidden');
+      };
+      document.getElementById('btnOverflowMenu').onclick = (e) => {
+        e.stopPropagation();
+        const menu = document.getElementById('overflowMenu');
+        const open = menu.classList.toggle('hidden') === false;
+        e.currentTarget.setAttribute('aria-expanded', String(open));
+      };
+      document.getElementById('overflowMenu').addEventListener('click', (e) => {
+        if (e.target.closest('button,label') && !e.target.closest('#btnFontDown,#btnFontUp')) closeOverflowMenu();
+      });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.overflow-menu-wrap')) closeOverflowMenu();
+      });      document.getElementById('btnClearSong').onclick = () => {
+        if (!confirm(t('clearSongConfirm'))) return;
+        const song = getCurrentSong();
+        stopTabPlayback();
+        song.lines = [{ chords: [], lyrics: '' }, { chords: [], lyrics: '' }, { chords: [], lyrics: '' }, { chords: [], lyrics: '' }];
+        song.key = '';
+        saveStateToDevice();
+        renderCurrentSong();
       };
 
       const addBlankLine = () => {
@@ -6860,9 +7119,7 @@
         saveStateToDevice();
         renderCurrentSong();
       };
-      document.getElementById('btnAddBlankLine').onclick = addBlankLine;
       document.getElementById('btnAddLineBottom').onclick = addBlankLine;
-      document.getElementById('btnAddTabTop').onclick = () => insertTabAt(null);
       document.getElementById('btnAddTabBottom').onclick = () => insertTabAt(null);
       document.getElementById('btnAddTabSection').onclick = () => insertTabAt(null);
 

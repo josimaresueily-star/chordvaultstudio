@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chordvault-offline-v20';
+const CACHE_NAME = 'chordvault-offline-v22';
 const CORE_ASSETS = [
   '/',
   '/index.html',
