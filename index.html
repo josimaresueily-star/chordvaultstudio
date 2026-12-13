@@ -543,6 +543,14 @@
     body.song-dragging .song-drop-zone{display:flex}
     .song-drop-zone{display:none;align-items:center;justify-content:center;border:1.5px dashed rgba(229,169,60,.45);border-radius:12px;padding:10px;color:#D6C7B2;font-size:11px}
     [data-song-drop-folder].song-drop-active{outline:2px solid #E5A93C;outline-offset:-2px;background:rgba(229,169,60,.16)!important}
+    /* Campo harmônico mais baixo no computador: sobra mais espaço p/ a lista */
+    @media (min-width:1024px){
+      #harmonicFieldSection{padding:8px 12px}
+      #harmonicFieldSection>div:first-child{margin-bottom:4px}
+      #harmonicFieldGrid{gap:4px}
+      #harmonicFieldGrid>button{padding-top:3px;padding-bottom:3px;border-radius:6px}
+      #harmonicFieldGrid>button>span:last-child{font-size:11px;line-height:1.25}
+    }
     @media (max-width:720px){#savedLocalIndicator,#lblScrollTopBtn,#lblStageModeBtn,#lblTunerBtn{display:none}}
     @media print{#overflowMenu,.meta-pills,.tab-col-handles-row{display:none!important}}
   </style>
@@ -842,7 +850,7 @@
       </div>
 
       <!-- SEÇÃO 1: BUSCA RÁPIDA, PASTAS E LISTA DE MÚSICAS -->
-      <div class="p-3 border-b border-stone-800 flex-1 overflow-y-auto">
+      <div id="sidebarScroll" class="p-3 border-b border-stone-800 flex-1 overflow-y-auto">
         <div class="flex items-center justify-between mb-2">
           <span id="lblFoldersHeader" class="text-[11px] font-bold uppercase tracking-wider text-amber-400">1. Pastas &amp; Músicas</span>
           <span id="songLimitCounter" class="mono text-[10px] bg-stone-800 text-amber-300 px-1.5 py-0.5 rounded">1/10 grátis</span>
@@ -886,7 +894,7 @@
       </div>
 
       <!-- SEÇÃO 2: CAMPO HARMÔNICO -->
-      <div class="p-3 border-b border-stone-800 bg-[#15120F]">
+      <div id="harmonicFieldSection" class="p-3 border-b border-stone-800 bg-[#15120F]">
         <div class="flex items-center justify-between mb-1.5">
           <span id="lblHarmonicHeader" class="text-[11px] font-bold uppercase tracking-wider text-amber-400">2. Campo Harmônico</span>
           <span id="detectedKeyBadge" class="mono text-[11px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded">
@@ -3677,6 +3685,21 @@
       renderSidebar();
     }
 
+    // Rolagem automática ao arrastar música: delta por quadro conforme a
+    // proximidade do ponteiro da borda superior/inferior da lista.
+    // Fora da zona da borda retorna 0; na borda, velocidade máxima.
+    function computeSongDragAutoScrollDelta(clientY, rectTop, rectBottom, edge, maxSpeed) {
+      edge = edge || 64;
+      maxSpeed = maxSpeed || 16;
+      if (clientY < rectTop + edge) {
+        return -maxSpeed * Math.min(1, (rectTop + edge - clientY) / edge);
+      }
+      if (clientY > rectBottom - edge) {
+        return maxSpeed * Math.min(1, (clientY - (rectBottom - edge)) / edge);
+      }
+      return 0;
+    }
+
     function moveSongToFolder(songId, targetFolderId) {
       const song = appData.songs.find(s => s.id === songId);
       if (!song) return false;
@@ -3915,9 +3938,45 @@
         if (e.pointerType === 'touch' && !e.target.closest('.song-drag-handle')) return;
         const startX = e.clientX, startY = e.clientY;
         let dragging = false, ghost = null, dropTarget = null;
+        let lastX = startX, lastY = startY, autoScrollRaf = null;
         const clearHighlight = () => {
           if (dropTarget) dropTarget.classList.remove('song-drop-active');
           dropTarget = null;
+        };
+        const updateDropTarget = (x, y) => {
+          const under = document.elementFromPoint(x, y);
+          const target = under ? under.closest('[data-song-drop-folder]') : null;
+          if (target !== dropTarget) {
+            clearHighlight();
+            dropTarget = target;
+            if (dropTarget) dropTarget.classList.add('song-drop-active');
+          }
+        };
+        // Lista rola sozinha quando o arraste chega perto do topo/fundo,
+        // para alcançar pastas fora da área visível (mouse e toque).
+        const stopAutoScroll = () => {
+          if (autoScrollRaf !== null) cancelAnimationFrame(autoScrollRaf);
+          autoScrollRaf = null;
+        };
+        const autoScrollStep = () => {
+          autoScrollRaf = null;
+          if (!dragging) return;
+          const scroller = document.getElementById('sidebarScroll');
+          if (!scroller) return;
+          const rect = scroller.getBoundingClientRect();
+          // Só rola com o ponteiro sobre a barra lateral (com folga lateral)
+          if (lastX < rect.left - 24 || lastX > rect.right + 24) return;
+          const delta = computeSongDragAutoScrollDelta(lastY, rect.top, rect.bottom, 64, 16);
+          if (!delta) return;
+          const before = scroller.scrollTop;
+          scroller.scrollTop += delta;
+          if (scroller.scrollTop !== before) updateDropTarget(lastX, lastY);
+          autoScrollRaf = requestAnimationFrame(autoScrollStep);
+        };
+        const ensureAutoScroll = () => {
+          if (dragging && autoScrollRaf === null) {
+            autoScrollRaf = requestAnimationFrame(autoScrollStep);
+          }
         };
         const onMove = (ev) => {
           if (!dragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 8) return;
@@ -3937,21 +3996,19 @@
             document.body.appendChild(ghost);
           }
           ev.preventDefault();
+          lastX = ev.clientX;
+          lastY = ev.clientY;
           const rect = row.getBoundingClientRect();
           ghost.style.left = (ev.clientX - rect.width / 2) + 'px';
           ghost.style.top = (ev.clientY - rect.height / 2) + 'px';
-          const under = document.elementFromPoint(ev.clientX, ev.clientY);
-          const target = under ? under.closest('[data-song-drop-folder]') : null;
-          if (target !== dropTarget) {
-            clearHighlight();
-            dropTarget = target;
-            if (dropTarget) dropTarget.classList.add('song-drop-active');
-          }
+          updateDropTarget(ev.clientX, ev.clientY);
+          ensureAutoScroll();
         };
         const onUp = (ev) => {
           document.removeEventListener('pointermove', onMove);
           document.removeEventListener('pointerup', onUp);
           document.removeEventListener('pointercancel', onUp);
+          stopAutoScroll();
           if (!dragging) return;
           suppressSongClick = true;
           setTimeout(() => { suppressSongClick = false; }, 350);
